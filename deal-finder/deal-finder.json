@@ -1,0 +1,2130 @@
+{
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "name": "Find and underwrite new Zillow listings every morning with ZillAPI, OpenAI, Google Sheets and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Find and underwrite new Zillow listings every morning with ZillAPI, OpenAI, Google Sheets and Slack\n\nFinds new for-sale listings in your areas every weekday, checks the best few against recent sales and says which deserve a call. For investors, flippers and wholesalers.\n\n### How it works\n1. Reads your buy boxes from Google Sheets and checks your ZillAPI credits. It stops with a Slack message if a run could exceed your cap.\n2. Finds homes listed since yesterday in each area, skipping homes already checked.\n3. Scores them from listing facts and keeps the best few per area.\n4. Pulls price history and nearby sales for each, then works out value, the most to offer, rent cash flow and a score.\n5. Strong deals get an AI memo: verdict, risks, offer and agent questions.\n6. Saves deals to your sheet, posts deals to pursue in Slack and emails one ranked table.\n\n### Setup\n- [ ] Connect your **ZillAPI credential** (zillapi.com) in the five ZillAPI nodes.\n- [ ] Connect Google Sheets, OpenAI, Slack and Gmail.\n- [ ] Create the sheet in the red note and select it in the three Sheets nodes.\n- [ ] Set your Slack channel, email and credit cap in **Set Deal Parameters**.\n- [ ] In workflow settings, choose this workflow as the error workflow.\n\n### Customization\nAdjust the score, loan terms or 70% rule in **Set Deal Parameters**, or enable the HubSpot node.\n\n### Limits\n- ZillAPI is paid per call. Each area can use up to 40 credits a run; the default 60-credit cap fits one area.\n- Values are estimates from listings and recent sales. Where sale prices are not public (for example Texas), sold homes' Zestimates stand in and the deal says so. Inspect before you offer.",
+        "width": 540,
+        "height": 1120
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -608,
+        -400
+      ],
+      "id": "e2747921-f47b-4ee9-bb39-520743e1cd09",
+      "name": "Overview"
+    },
+    {
+      "parameters": {
+        "content": "## Start run triggers\n\nProvides the scheduled weekday start and a manual test entry point for running the workflow on demand.",
+        "width": 240,
+        "height": 544,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -272
+      ],
+      "id": "4947da57-f236-4b7c-afa2-18b8ec1bfcbc",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Load deal inputs\n\nSets global run parameters and reads the buy box/search criteria from Google Sheets.",
+        "width": 432,
+        "height": 304,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        224,
+        -128
+      ],
+      "id": "ef562131-9107-443a-9a5c-4fcd34213f72",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Check credit budget\n\nChecks the ZillAPI credit balance, estimates the worst-case cost for the run, and either allows processing to continue or sends a skipped-run Slack notice.",
+        "width": 672,
+        "height": 576,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        704,
+        -160
+      ],
+      "id": "d382bdf7-2fa1-4fd4-97a4-ece5c23ecdd7",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## Search each buy box\n\nLoops through each buy box, calls ZillAPI for new listings, and records either the search results with their area or a failed-search marker before continuing the loop.",
+        "width": 672,
+        "height": 704,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        -160
+      ],
+      "id": "0088e8c7-bb89-43c1-a7cb-26408d46334f",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## Validate search output\n\nChecks whether any completed buy box search failed and routes good search results toward listing processing or failures toward the problem logger.",
+        "width": 240,
+        "height": 384,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2144,
+        -224
+      ],
+      "id": "0b124cbe-1b4f-4a90-961e-a6971b507eb2",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "## Expand new listings\n\nSplits search result arrays into one item per home and removes listings that have already been seen.",
+        "width": 432,
+        "height": 320,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2416,
+        -160
+      ],
+      "id": "7028dac2-17ba-408f-af90-0f47fac8155e",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "## Rank listing candidates\n\nScores new homes using facts already returned by the search and filters down to the best candidates per area for deeper underwriting.",
+        "width": 432,
+        "height": 320,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2880,
+        -160
+      ],
+      "id": "e3eaf4d0-9d66-453f-bedd-9550be5bebf1",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "content": "## Control home checks\n\nLoops over the selected best homes, pauses between detailed API calls, and later checks whether any home-level underwriting step failed.",
+        "width": 432,
+        "height": 576,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3344,
+        -160
+      ],
+      "id": "cf626531-01a2-4c06-93e3-b0cda9ddeb01",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "content": "## Fetch price history\n\nRetrieves the home’s ZillAPI price history and attaches it to the current home record.",
+        "width": 432,
+        "height": 304,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3808,
+        128
+      ],
+      "id": "db3742d9-3510-4b66-9a29-026def3c0787",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "content": "## Fetch sold comps\n\nGets nearby sold comparables from ZillAPI and keeps the comp data together with the home for underwriting.",
+        "width": 432,
+        "height": 320,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4272,
+        96
+      ],
+      "id": "b13988a7-e422-4ca9-9432-f02c72c43916",
+      "name": "Sticky Note10"
+    },
+    {
+      "parameters": {
+        "content": "## Mark check failures\n\nCreates a compact failure record when detailed home checks such as price history, sold comps, or backup nearby homes fail, then sends the item back through the home loop.",
+        "width": 240,
+        "height": 400,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4176,
+        480
+      ],
+      "id": "df509548-2775-4d51-8b63-ef505fe7097f",
+      "name": "Sticky Note11"
+    },
+    {
+      "parameters": {
+        "content": "## Underwrite with comps\n\nDetermines whether enough sold comps exist, fetches backup nearby homes when needed, adds those comps, and calculates resale value, offer guidance, rent cash flow, and price-cut signals.",
+        "width": 672,
+        "height": 496,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4736,
+        96
+      ],
+      "id": "f28e293a-db25-4b3f-acb7-c4bbe5cb82ec",
+      "name": "Sticky Note12"
+    },
+    {
+      "parameters": {
+        "content": "## Create deal memos\n\nEvaluates whether an underwritten property is a strong deal; strong deals go through an OpenAI structured memo chain, while weaker deals receive a default no-memo record.",
+        "width": 752,
+        "height": 752,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5456,
+        -400
+      ],
+      "id": "6e0f2c1f-ab6e-4191-971e-1fc4f8d0c6be",
+      "name": "Sticky Note13"
+    },
+    {
+      "parameters": {
+        "content": "## Save checked deals\n\nCombines memo and no-memo branches, then writes the checked deals into the Google Sheets deal pipeline.",
+        "width": 480,
+        "height": 304,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        6256,
+        -128
+      ],
+      "id": "72a1aae6-a9bd-4008-a415-4909ab784eab",
+      "name": "Sticky Note14"
+    },
+    {
+      "parameters": {
+        "content": "## Alert hot deals\n\nIdentifies deals that should be pursued immediately, posts a Slack alert, and optionally creates a CRM deal in HubSpot.",
+        "width": 672,
+        "height": 304,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        6784,
+        -336
+      ],
+      "id": "2fb02f83-bfdd-4e35-a018-2e5d5fa292a6",
+      "name": "Sticky Note15"
+    },
+    {
+      "parameters": {
+        "content": "## Send morning digest\n\nBuilds a summary email from the saved deal results and sends the morning digest via Gmail.",
+        "width": 432,
+        "height": 304,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        6784,
+        64
+      ],
+      "id": "63f913c6-592b-4efc-a12b-05535d79ebef",
+      "name": "Sticky Note16"
+    },
+    {
+      "parameters": {
+        "content": "## Log API problems\n\nTurns ZillAPI and branch-level failures into plain-language problem lines, logs them in Google Sheets, and notifies Slack.",
+        "width": 672,
+        "height": 304,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2208,
+        624
+      ],
+      "id": "9fb60c56-83a2-459d-a5de-0ca719b32292",
+      "name": "Sticky Note17"
+    },
+    {
+      "parameters": {
+        "content": "## Catch run crashes\n\nHandles unexpected workflow crashes through the error trigger and sends a Slack failure notification.",
+        "width": 432,
+        "height": 320,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3216,
+        608
+      ],
+      "id": "36622b9e-9c54-4e76-b674-0a4dad5d3714",
+      "name": "Sticky Note18"
+    },
+    {
+      "id": "640d7017-8d01-42b1-afa7-946f9488c31c",
+      "name": "Every Weekday at 7am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [
+        0,
+        -100
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * 1-5"
+            }
+          ]
+        }
+      },
+      "typeVersion": 1.2
+    },
+    {
+      "id": "ff8dad35-7710-4243-811a-7a96de76e3c7",
+      "name": "Manual Trigger Test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "position": [
+        0,
+        100
+      ],
+      "parameters": {},
+      "typeVersion": 1
+    },
+    {
+      "id": "dc61463e-083d-46d5-bd2d-27d7031b100f",
+      "name": "Set Deal Parameters",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        272,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3e5e3d98-d10d-45dc-8396-4066814a7486",
+              "name": "api_base",
+              "type": "string",
+              "value": "https://api.zillapi.com/v1"
+            },
+            {
+              "id": "41b7cb2e-43dd-448c-98c7-cf2216facb94",
+              "name": "listing_age",
+              "type": "string",
+              "value": "1"
+            },
+            {
+              "id": "d828fd66-54ad-441f-8d5b-eca3bdf42acb",
+              "name": "max_new_listings_per_area",
+              "type": "number",
+              "value": 10
+            },
+            {
+              "id": "7efa9a6e-d6aa-40b4-9d9b-6caa9566ef7d",
+              "name": "deals_to_check_per_area",
+              "type": "number",
+              "value": 3
+            },
+            {
+              "id": "3795410d-7b77-414a-96f6-5edd32408919",
+              "name": "comps_to_fetch",
+              "type": "number",
+              "value": 8
+            },
+            {
+              "id": "38ee9f80-a1a4-44f2-9c80-7491906a772f",
+              "name": "min_sold_comps",
+              "type": "number",
+              "value": 3
+            },
+            {
+              "id": "1d166119-c32c-42f2-841e-d81781a658fc",
+              "name": "comps_box_degrees",
+              "type": "number",
+              "value": 0.01
+            },
+            {
+              "id": "38c7e875-cb8c-4095-8ddd-806329f23b71",
+              "name": "max_credits_per_run",
+              "type": "number",
+              "value": 60
+            },
+            {
+              "id": "0d506c5f-9c16-4797-b824-d939865552dd",
+              "name": "pause_between_homes_seconds",
+              "type": "number",
+              "value": 3
+            },
+            {
+              "id": "10c60dc8-67bf-4c1a-9fa5-5d93b1c5e8e0",
+              "name": "memo_min_score",
+              "type": "number",
+              "value": 70
+            },
+            {
+              "id": "9a97fa6d-1434-4b29-8ba9-f4567fba2457",
+              "name": "offer_pct_of_arv",
+              "type": "number",
+              "value": 70
+            },
+            {
+              "id": "13a56b0e-cd88-421f-9cd3-09b72e7c6c86",
+              "name": "rehab_per_sqft",
+              "type": "number",
+              "value": 25
+            },
+            {
+              "id": "9a69eeeb-0f17-4c1d-9330-71235dadaed4",
+              "name": "loan_rate_pct",
+              "type": "number",
+              "value": 7
+            },
+            {
+              "id": "9abab973-c682-4836-a80a-7589da5cd81b",
+              "name": "down_payment_pct",
+              "type": "number",
+              "value": 25
+            },
+            {
+              "id": "ed0e6939-b08a-4f1a-9175-8b5a75b1bbfe",
+              "name": "loan_years",
+              "type": "number",
+              "value": 30
+            },
+            {
+              "id": "9f53d1b8-4719-4b06-81cd-10f016f21fec",
+              "name": "expense_ratio_pct",
+              "type": "number",
+              "value": 40
+            },
+            {
+              "id": "6138da19-b418-41eb-922c-5769ecd6ee9a",
+              "name": "slack_channel",
+              "type": "string",
+              "value": "#deals"
+            },
+            {
+              "id": "2bddf5a6-3dcc-4b4c-a6ee-de833a2aee96",
+              "name": "digest_email",
+              "type": "string",
+              "value": "you@example.com"
+            }
+          ]
+        }
+      },
+      "typeVersion": 3.4
+    },
+    {
+      "id": "b22e1ce6-af68-48ee-b394-64000e0d28fb",
+      "name": "Read Buy Boxes in Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "maxTries": 3,
+      "position": [
+        512,
+        0
+      ],
+      "parameters": {
+        "operation": "read",
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Buy boxes"
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": ""
+        }
+      },
+      "retryOnFail": true,
+      "typeVersion": 4.5,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "9bdaff4d-df7d-417b-8167-aab1eb8ebb38",
+      "name": "Check ZillAPI Credit Balance",
+      "type": "n8n-nodes-base.httpRequest",
+      "onError": "continueErrorOutput",
+      "maxTries": 3,
+      "position": [
+        752,
+        0
+      ],
+      "parameters": {
+        "url": "={{ $('Set Deal Parameters').first().json.api_base }}/me",
+        "options": {
+          "timeout": 60000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 3500
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth"
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "typeVersion": 4.2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "b6506f1e-075d-42d2-a2da-fc905e4e0601",
+      "name": "Calculate Credit Budget",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        992,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Works out the worst-case credit cost of this run and stops early if it is too high.\nconst s = $('Set Deal Parameters').first().json;\nconst boxes = $('Read Buy Boxes in Sheets').all().map(i => i.json)\n  .filter(b => String(b.active ?? 'yes').trim().toLowerCase() !== 'no' && [b.west, b.south, b.east, b.north].every(v => v !== '' && v !== undefined && v !== null));\nconst me = $input.first().json;\nconst balance = Number(me?.data?.credits?.balance);\nconst perBox = Number(s.max_new_listings_per_area) + Number(s.deals_to_check_per_area) * (Number(s.comps_to_fetch) + 2);\nconst worst = boxes.length * perBox, cap = Number(s.max_credits_per_run);\nconst stop = reason => [{ json: { ok: false, reason, balance: Number.isFinite(balance) ? balance : null, worst_case_credits: worst } }];\nif (!boxes.length) return stop('No active buy boxes in your sheet. Add a row with west, south, east and north, and set active to yes.');\nif (!Number.isFinite(balance)) return stop('Could not read your ZillAPI credit balance.');\nif (worst > cap) return stop(`This run could use up to ${worst} credits, above your limit of ${cap}. Lower the listings, deals or comps settings, or raise max_credits_per_run.`);\nif (worst > balance) return stop(`This run could use up to ${worst} credits and you have ${balance}. Top up in your ZillAPI dashboard or lower the settings.`);\nreturn boxes.map(b => ({ json: { ...b, ok: true, balance, worst_case_credits: worst } }));"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "52868e6f-77b6-4df8-aa24-64e477be965b",
+      "name": "Check Credit Sufficiency",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        1232,
+        0
+      ],
+      "parameters": {
+        "options": {
+          "looseTypeValidation": true
+        },
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "aa4df000-58af-4691-86ec-871d1bd9c71f",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.ok }}"
+            }
+          ]
+        }
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "048a201f-7623-4df4-833f-8e7683edb00b",
+      "name": "Notify Slack of Skipped Run",
+      "type": "n8n-nodes-base.slack",
+      "maxTries": 3,
+      "position": [
+        1232,
+        256
+      ],
+      "parameters": {
+        "text": "=:warning: Deal finder skipped today's run. {{ $json.reason }}",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Set Deal Parameters').first().json.slack_channel }}"
+        },
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "retryOnFail": true,
+      "typeVersion": 2.2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "5a3778b8-56a0-4ce6-b646-8b93a7471d85",
+      "name": "Loop Over Buy Boxes",
+      "type": "n8n-nodes-base.splitInBatches",
+      "position": [
+        1488,
+        0
+      ],
+      "parameters": {
+        "options": {}
+      },
+      "typeVersion": 3
+    },
+    {
+      "id": "6aed0fd1-8298-4e9b-9819-e8479b438f30",
+      "name": "Fetch New Listings from ZillAPI",
+      "type": "n8n-nodes-base.httpRequest",
+      "onError": "continueErrorOutput",
+      "maxTries": 3,
+      "position": [
+        1728,
+        260
+      ],
+      "parameters": {
+        "url": "={{ $('Set Deal Parameters').first().json.api_base }}/listings",
+        "options": {
+          "timeout": 60000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 3500
+            }
+          }
+        },
+        "jsonQuery": "={{ JSON.stringify(Object.fromEntries(Object.entries({ status: 'for_sale', bbox: [$json.west, $json.south, $json.east, $json.north].join(','), days_on_zillow: $('Set Deal Parameters').first().json.listing_age, max_items: $('Set Deal Parameters').first().json.max_new_listings_per_area, price_max: $json.max_price, beds_min: $json.min_beds, home_types: $json.home_types }).filter(([k, v]) => v !== '' && v !== null && v !== undefined))) }}",
+        "sendQuery": true,
+        "specifyQuery": "json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth"
+      },
+      "retryOnFail": true,
+      "typeVersion": 4.2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "173420ba-f3d6-4621-9d33-7425751aa87a",
+      "name": "Set Listings with Area",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1968,
+        180
+      ],
+      "parameters": {
+        "mode": "manual",
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8dc3f6ce-2135-490c-b41a-d5e370257f71",
+              "name": "area",
+              "type": "string",
+              "value": "={{ $('Loop Over Buy Boxes').item.json.area }}"
+            },
+            {
+              "id": "3dc1fbaa-05e1-4ab1-abee-6ee912f14e14",
+              "name": "strategy",
+              "type": "string",
+              "value": "={{ $('Loop Over Buy Boxes').item.json.strategy }}"
+            },
+            {
+              "id": "1ef9bf43-1693-415d-84c2-c833f65506f3",
+              "name": "listings",
+              "type": "array",
+              "value": "={{ ($json.data ?? []).map(l => ({ ...l, area: $('Loop Over Buy Boxes').item.json.area, strategy: $('Loop Over Buy Boxes').item.json.strategy })) }}"
+            },
+            {
+              "id": "3d926ddb-9b28-4150-9775-1ceedc90bce0",
+              "name": "failed",
+              "type": "boolean",
+              "value": false
+            }
+          ]
+        }
+      },
+      "typeVersion": 3.4
+    },
+    {
+      "id": "0c196482-74e9-4e9c-b3e1-725be4fc03cf",
+      "name": "Log Failed Searches",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1968,
+        380
+      ],
+      "parameters": {
+        "mode": "manual",
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "39b6fb94-5e4b-4513-9982-9e3bf551059a",
+              "name": "area",
+              "type": "string",
+              "value": "={{ $('Loop Over Buy Boxes').item.json.area }}"
+            },
+            {
+              "id": "c1b0edd0-ff9c-45ce-b3e7-a24f396bfe70",
+              "name": "failed",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "id": "c08f1150-a06a-46f8-83e4-4613ce72404f",
+              "name": "step",
+              "type": "string",
+              "value": "Find new listings"
+            },
+            {
+              "id": "db4990f8-3456-43e3-98f5-309e19fc5fe4",
+              "name": "http_code",
+              "type": "string",
+              "value": "={{ $json.error?.httpCode ?? $json.error?.status ?? '' }}"
+            },
+            {
+              "id": "714e5ab6-c5f0-4bbb-9746-8777e172606b",
+              "name": "message",
+              "type": "string",
+              "value": "={{ $json.error?.message ?? 'Unknown error' }}"
+            }
+          ]
+        }
+      },
+      "typeVersion": 3.4
+    },
+    {
+      "id": "3e56299d-ef89-4753-bdf6-7f072e7ca4d9",
+      "name": "If Search Failed",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        2192,
+        0
+      ],
+      "parameters": {
+        "options": {
+          "looseTypeValidation": true
+        },
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "086c8585-8991-4835-85d6-6a40643ba7a9",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.failed }}"
+            }
+          ]
+        }
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "3a044e76-3bf9-4c0d-b0a4-3356015b484b",
+      "name": "Split Listings into Rows",
+      "type": "n8n-nodes-base.splitOut",
+      "position": [
+        2464,
+        0
+      ],
+      "parameters": {
+        "include": "noOtherFields",
+        "options": {},
+        "fieldToSplitOut": "listings"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "504ab89e-45d8-4d97-9b54-e0811c7e330f",
+      "name": "Remove Duplicate Listings",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "position": [
+        2704,
+        0
+      ],
+      "parameters": {
+        "options": {},
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.zpid }}"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "6b62041b-fe68-4266-a420-eba52efac0cf",
+      "name": "Score Listings Quickly",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        2928,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Scores each new home from facts the search already returned (no extra credits).\nconst s = $('Set Deal Parameters').first().json;\nconst num = v => { const n = typeof v === 'string' ? Number(v.replace(/[^0-9.\\-]/g, '')) : Number(v); return Number.isFinite(n) && n > 0 ? n : null; };\nconst rows = $input.all().map(({ json: l }) => {\n  const price = num(l.unformattedPrice) ?? num(l.listingPrice?.amount) ?? num(l.price);\n  const sqft = num(l.livingArea);\n  return { zpid: String(l.zpid), area: l.area, strategy: l.strategy, price, sqft,\n    beds: num(l.bedrooms ?? l.beds), home_type: l.homeType ?? '', zestimate: num(l.zestimate), rent: num(l.rentZestimate),\n    dom: Number.isFinite(Number(l.daysOnZillow)) ? Number(l.daysOnZillow) : null,\n    lat: num(l.coordinates?.latitude ?? l.latitude) ?? Number(l.coordinates?.latitude ?? l.latitude), lon: Number(l.coordinates?.longitude ?? l.longitude),\n    address: l.listingAddress?.full ?? (typeof l.address === 'string' ? l.address : ''), url: l.propertyUrl ?? l.detailUrl ?? '',\n    lt: l.listingType ?? {} };\n}).filter(r => r.price);\nconst median = a => { const b = a.filter(Number.isFinite).sort((x, y) => x - y); if (!b.length) return null; const m = Math.floor(b.length / 2); return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };\nconst medPpsf = {};\nfor (const area of new Set(rows.map(r => r.area))) medPpsf[area] = median(rows.filter(r => r.area === area && r.sqft).map(r => r.price / r.sqft));\nconst clamp = (v, a, b) => Math.max(a, Math.min(b, v));\nfor (const r of rows) {\n  let score = 50; const reasons = [], flags = [];\n  if (r.zestimate) { const gap = 100 * (r.zestimate - r.price) / r.price; score += clamp(1.5 * gap, -20, 20); reasons.push(`Zestimate ${gap >= 0 ? 'above' : 'below'} price by ${Math.abs(gap).toFixed(1)}%`); } else flags.push('no Zestimate');\n  if (r.rent) { const y = 100 * r.rent * 12 / r.price; score += clamp(2 * (y - 6), -10, 10); reasons.push(`Gross rent yield ${y.toFixed(1)}%`); } else flags.push('no rent estimate');\n  if (r.sqft && medPpsf[r.area]) { const d = 100 * (r.price / r.sqft - medPpsf[r.area]) / medPpsf[r.area]; score -= clamp(0.5 * d, -10, 10); }\n  if (r.dom !== null && r.dom > 60) { score += 5; reasons.push(`${r.dom} days on Zillow`); }\n  for (const [k, label] of [['isForeclosure', 'foreclosure'], ['isForAuction', 'auction'], ['isFSBO', 'for sale by owner']]) if (r.lt[k]) { score += 5; flags.push(label); }\n  if (!Number.isFinite(r.lat) || !Number.isFinite(r.lon)) flags.push('no map location');\n  r.screen_score = Math.round(clamp(score, 0, 100)); r.screen_reasons = reasons; r.flags = flags; delete r.lt;\n}\nconst out = [];\nfor (const area of new Set(rows.map(r => r.area))) rows.filter(r => r.area === area).sort((a, b) => b.screen_score - a.screen_score).forEach((r, i) => out.push({ ...r, rank_in_area: i + 1 }));\nreturn out.map(json => ({ json }));"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "14a7d769-15f0-4e48-bdb3-6e8cb1f7ebf9",
+      "name": "Filter Top Listings per Area",
+      "type": "n8n-nodes-base.filter",
+      "position": [
+        3168,
+        0
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "fecdc58f-05ba-48eb-8a91-dedb79640166",
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              },
+              "leftValue": "={{ $json.rank_in_area }}",
+              "rightValue": "={{ $('Set Deal Parameters').first().json.deals_to_check_per_area }}"
+            },
+            {
+              "id": "0f80eb55-7e34-4e1c-bec1-0d6dfd432750",
+              "operator": {
+                "type": "number",
+                "operation": "exists"
+              },
+              "leftValue": "={{ $json.lat }}"
+            }
+          ]
+        }
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "6c199659-40a1-4a60-96a9-0f8f867cf8be",
+      "name": "Loop Over Top Homes",
+      "type": "n8n-nodes-base.splitInBatches",
+      "position": [
+        3392,
+        0
+      ],
+      "parameters": {
+        "options": {}
+      },
+      "typeVersion": 3
+    },
+    {
+      "id": "b08c591e-5e74-44ca-b883-2379bd59798f",
+      "name": "Wait Between Home Checks",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        3632,
+        256
+      ],
+      "webhookId": "cb9c864a-2cd5-4af3-b79b-8727a121e06f",
+      "parameters": {
+        "unit": "seconds",
+        "amount": "={{ $('Set Deal Parameters').first().json.pause_between_homes_seconds }}",
+        "resume": "timeInterval"
+      },
+      "typeVersion": 1.1
+    },
+    {
+      "id": "4b67e328-6908-4377-9de7-f74572625d5d",
+      "name": "Log Failed Checks",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        4224,
+        736
+      ],
+      "parameters": {
+        "mode": "manual",
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "243d1b10-dbdc-427a-a654-1dd3b564ce78",
+              "name": "failed",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "id": "b9797689-130c-4a3a-8a5d-3c27fd949b05",
+              "name": "step",
+              "type": "string",
+              "value": "={{ $prevNode.name }}"
+            },
+            {
+              "id": "df6f4922-2aaf-4790-acd6-cdaa38cd9b21",
+              "name": "zpid",
+              "type": "string",
+              "value": "={{ $('Loop Over Top Homes').item.json.zpid }}"
+            },
+            {
+              "id": "8291bede-0f81-4d95-ae68-6154bed3c16c",
+              "name": "area",
+              "type": "string",
+              "value": "={{ $('Loop Over Top Homes').item.json.area }}"
+            },
+            {
+              "id": "d955e235-9de8-4d76-9046-8de6bf48dfff",
+              "name": "http_code",
+              "type": "string",
+              "value": "={{ $json.error?.httpCode ?? $json.error?.status ?? '' }}"
+            },
+            {
+              "id": "16849b57-65e7-4eeb-a8e3-5c3e6ff7916e",
+              "name": "message",
+              "type": "string",
+              "value": "={{ $json.error?.message ?? 'Unknown error' }}"
+            }
+          ]
+        }
+      },
+      "typeVersion": 3.4
+    },
+    {
+      "id": "4b194dec-6058-4f8b-93d8-800d2529efd5",
+      "name": "If Check Failed",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        3632,
+        0
+      ],
+      "parameters": {
+        "options": {
+          "looseTypeValidation": true
+        },
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "ec24f1d1-808a-48fc-a5c4-168ed10a97c8",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.failed }}"
+            }
+          ]
+        }
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "4ae03f83-f426-4163-ac65-c9dc473ce661",
+      "name": "Fetch Price History from ZillAPI",
+      "type": "n8n-nodes-base.httpRequest",
+      "onError": "continueErrorOutput",
+      "maxTries": 3,
+      "position": [
+        3856,
+        256
+      ],
+      "parameters": {
+        "url": "={{ $('Set Deal Parameters').first().json.api_base }}/properties/{{ $json.zpid }}/price-history",
+        "options": {
+          "timeout": 60000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 3500
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth"
+      },
+      "retryOnFail": true,
+      "typeVersion": 4.2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "7f0828b2-757b-4ee7-8ef6-9a6709967694",
+      "name": "Attach Price History to Home",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        4096,
+        256
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const home = $('Loop Over Top Homes').item.json;\nconst d = $json.data;\nreturn { json: { home, history: Array.isArray(d) ? d : (Array.isArray(d?.priceHistory) ? d.priceHistory : []) } };"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "12826f8b-5a3c-4212-8ed9-fad985b9e4cd",
+      "name": "Fetch Sold Comps from ZillAPI",
+      "type": "n8n-nodes-base.httpRequest",
+      "onError": "continueErrorOutput",
+      "maxTries": 3,
+      "position": [
+        4320,
+        256
+      ],
+      "parameters": {
+        "url": "={{ $('Set Deal Parameters').first().json.api_base }}/listings",
+        "options": {
+          "timeout": 60000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 3500
+            }
+          }
+        },
+        "jsonQuery": "={{ JSON.stringify(Object.fromEntries(Object.entries({ status: 'sold', days_on_zillow: '6m', max_items: $('Set Deal Parameters').first().json.comps_to_fetch, bbox: [$json.home.lon - $('Set Deal Parameters').first().json.comps_box_degrees, $json.home.lat - $('Set Deal Parameters').first().json.comps_box_degrees, $json.home.lon + $('Set Deal Parameters').first().json.comps_box_degrees, $json.home.lat + $('Set Deal Parameters').first().json.comps_box_degrees].join(','), beds_min: $json.home.beds ? $json.home.beds - 1 : '', beds_max: $json.home.beds ? $json.home.beds + 1 : '', home_types: ({ SINGLE_FAMILY: 'house', CONDO: 'condo', TOWNHOUSE: 'townhouse', MULTI_FAMILY: 'multi_family' })[$json.home.home_type] ?? '' }).filter(([k, v]) => v !== '' && v !== null && v !== undefined))) }}",
+        "sendQuery": true,
+        "specifyQuery": "json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth"
+      },
+      "retryOnFail": true,
+      "typeVersion": 4.2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "13325e64-8de2-4de7-9842-e2dc0b0c1955",
+      "name": "Attach Sold Comps to Home",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        4560,
+        256
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const base = $('Attach Price History to Home').item.json;\nconst num = v => { const n = typeof v === 'string' ? Number(v.replace(/[^0-9.\\-]/g, '')) : Number(v); return Number.isFinite(n) && n > 0 ? n : null; };\nconst rows = Array.isArray($json.data) ? $json.data : [];\n// Some states (for example Texas) do not make sale prices public. Then the sold home's current Zestimate stands in, and the source says so.\nconst comps = rows.map(c => { const sold = num(c.listingSoldPrice?.amount ?? c.unformattedPrice ?? c.price);\n    return { price: sold ?? num(c.zestimate), estimated: !sold, sqft: num(c.livingArea), rent: num(c.rentZestimate), sold_on: c.soldDate ?? c.dateSold ?? null }; })\n  .filter(c => c.price && c.sqft);\nconst est = comps.filter(c => c.estimated).length;\nreturn { json: { ...base, comps, comps_source: est ? `sold in the last 6 months (${est} without a public sale price, Zestimate used)` : 'sold in the last 6 months' } };"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "aa7fa39a-24c2-4f00-875b-8f6d74f6d66d",
+      "name": "If Sufficient Sold Comps",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        4784,
+        256
+      ],
+      "parameters": {
+        "options": {
+          "looseTypeValidation": true
+        },
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "da687d51-5aa5-4921-9c7b-33ca6095b462",
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              },
+              "leftValue": "={{ $json.comps.length }}",
+              "rightValue": "={{ $('Set Deal Parameters').first().json.min_sold_comps }}"
+            }
+          ]
+        }
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "35b82c8f-7971-4198-ad0c-be9262e3bdde",
+      "name": "Fetch Nearby Homes (Backup)",
+      "type": "n8n-nodes-base.httpRequest",
+      "onError": "continueErrorOutput",
+      "maxTries": 3,
+      "position": [
+        5024,
+        448
+      ],
+      "parameters": {
+        "url": "={{ $('Set Deal Parameters').first().json.api_base }}/properties/{{ $json.home.zpid }}/nearby",
+        "options": {
+          "timeout": 60000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 3500
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth"
+      },
+      "retryOnFail": true,
+      "typeVersion": 4.2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "654317f4-ba60-4d27-8752-3dd3a252d4a4",
+      "name": "Add Nearby Sold Homes Data",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        5264,
+        448
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const base = $('Attach Sold Comps to Home').item.json;\nconst num = v => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; };\nconst extra = (Array.isArray($json.data) ? $json.data : [])\n  .filter(h => /sold/i.test(String(h.homeStatus ?? ''))).map(h => ({ price: num(h.price), estimated: false, sqft: num(h.livingArea ?? h.livingAreaValue), rent: null, sold_on: null }))\n  .filter(c => c.price && c.sqft);\nreturn { json: { ...base, comps: base.comps.concat(extra), comps_source: base.comps_source.replace('sold in the last 6 months', 'sold comps plus nearby sold homes') } };"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "c0fa2d9c-9d71-42e1-b41f-c7da3279d822",
+      "name": "Calculate Deal Details",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        5264,
+        256
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Resale value from comps, the most to offer, rent cash flow, and price cuts in this listing.\nconst s = $('Set Deal Parameters').first().json; const { home: h, history, comps, comps_source } = $json;\nconst median = a => { const b = a.filter(Number.isFinite).sort((x, y) => x - y); if (!b.length) return null; const m = Math.floor(b.length / 2); return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };\nconst ppsf = median(comps.map(c => c.price / c.sqft));\nlet arv = ppsf && h.sqft ? Math.round(ppsf * h.sqft) : (median(comps.map(c => c.price)) ?? null);\nconst extraFlags = [];\nif (!arv && h.zestimate) { arv = h.zestimate; extraFlags.push('value from the home\\'s Zestimate (no comps)'); }\nlet rent = h.rent;\nconst rentPsf = median(comps.filter(c => c.rent && c.sqft).map(c => c.rent / c.sqft));\nif (!rent && rentPsf && h.sqft) { rent = Math.round(rentPsf * h.sqft); extraFlags.push('rent from nearby homes'); }\nconst maxOffer = arv ? Math.round(arv * Number(s.offer_pct_of_arv) / 100 - Number(s.rehab_per_sqft) * (h.sqft || 0)) : null;\nconst ev = [...history].filter(e => e && e.date).sort((a, b) => String(a.date).localeCompare(String(b.date)));\nlet start = -1; ev.forEach((e, i) => { if (/listed for sale/i.test(e.event || '')) start = i; });\nconst cur = start >= 0 ? ev.slice(start) : [];\nlet cuts = 0, prev = null;\nfor (const e of cur) { const p = Number(e.price); if (/price change/i.test(e.event || '') && prev && p > 0 && p <= prev * 0.995) cuts++; if (p > 0) prev = p; }\nconst first = Number(cur[0]?.price) || null;\nconst totalCut = first && h.price < first ? +(100 * (1 - h.price / first)).toFixed(1) : 0;\nconst r = Number(s.loan_rate_pct) / 100 / 12, n = Number(s.loan_years) * 12, loan = h.price * (1 - Number(s.down_payment_pct) / 100);\nconst payment = loan > 0 ? (r ? loan * r / (1 - Math.pow(1 + r, -n)) : loan / n) : 0;\nconst keep = 1 - Number(s.expense_ratio_pct) / 100;\nconst cashFlow = rent ? Math.round(rent * keep - payment) : null;\nconst capRate = rent ? +(100 * rent * 12 * keep / h.price).toFixed(1) : null;\nconst spread = arv ? +(100 * (arv - h.price) / h.price).toFixed(1) : null;\n// Score by the buy box strategy: 'rental' weighs cash flow and cap rate; anything else is treated as a flip (70% rule).\nconst clamp = (v, a, b) => Math.max(a, Math.min(b, v));\nconst rental = String(h.strategy ?? '').trim().toLowerCase() === 'rental';\nlet score = h.screen_score; const reasons = [...h.screen_reasons]; const flags = [...h.flags, ...extraFlags];\nif (spread !== null) reasons.push(`Value from comps ${spread >= 0 ? 'above' : 'below'} price by ${Math.abs(spread)}%`); else flags.push('no comps value');\nif (rental) {\n  if (cashFlow !== null) { score += clamp(cashFlow / 20, -15, 15) + clamp((capRate - 6) * 3, -10, 10); reasons.push(`Rent cash flow about $${cashFlow} a month, cap rate ${capRate}%`); }\n  else score -= 10;\n} else if (maxOffer) {\n  const headroom = 100 * (maxOffer - h.price) / h.price;\n  score += clamp(headroom, -30, 20) + (spread !== null ? clamp(spread / 2, -10, 10) : 0);\n  reasons.push(headroom >= 0 ? `Asking price is ${headroom.toFixed(1)}% under your max offer` : `Asking price is ${Math.abs(headroom).toFixed(1)}% over your max offer`);\n} else score -= 10;\nif (cuts) { score += Math.min(9, 3 * cuts); reasons.push(`${cuts} price cut${cuts > 1 ? 's' : ''} in this listing (${totalCut}% total)`); }\nif (comps.length < Number(s.min_sold_comps)) flags.push('few comps');\nreturn { json: { zpid: h.zpid, area: h.area, strategy: rental ? 'rental' : 'flip', address: h.address, url: h.url, price: h.price, value_from_comps: arv, max_offer: maxOffer, spread_pct: spread,\n  rent_estimate: rent, monthly_payment: Math.round(payment), cash_flow: cashFlow, cap_rate_pct: capRate, days_on_zillow: h.dom, price_cuts: cuts, total_cut_pct: totalCut,\n  comps_used: comps.length, comps_source, failed: false, deal_score: Math.max(0, Math.min(100, Math.round(score))), reasons: reasons.join('; '), flags: flags.join(', '), checked_on: $now.toISODate() } };"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "ab5fda81-d831-47e2-8c1b-5bd22de46e42",
+      "name": "If Strong Deal",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        5504,
+        0
+      ],
+      "parameters": {
+        "options": {
+          "looseTypeValidation": true
+        },
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "5cf57ca2-1f1d-4b28-9603-c1d9fe6139f1",
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              },
+              "leftValue": "={{ $json.deal_score }}",
+              "rightValue": "={{ $('Set Deal Parameters').first().json.memo_min_score }}"
+            }
+          ]
+        }
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "79615faa-c142-464b-9f8e-23aa2d568733",
+      "name": "Write Deal Memo with AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "position": [
+        5744,
+        -240
+      ],
+      "parameters": {
+        "text": "=You are an experienced U.S. real estate investor. Judge this deal only from the facts below and do not invent facts.\nStrategy: {{ $json.strategy }}\nDeal score: {{ $json.deal_score }} out of 100\nAddress: {{ $json.address }}\nAsking price: ${{ $json.price }}\nValue from comps: ${{ $json.value_from_comps }} ({{ $json.comps_used }} comps, {{ $json.comps_source }})\nMost to offer with these rules: ${{ $json.max_offer }}\nRent estimate: ${{ $json.rent_estimate }} a month. Cash flow after loan payment and expenses: ${{ $json.cash_flow }} a month. Cap rate: {{ $json.cap_rate_pct }}%\nDays on Zillow: {{ $json.days_on_zillow }}. Price cuts in this listing: {{ $json.price_cuts }} ({{ $json.total_cut_pct }}% total)\nNotes: {{ $json.reasons }}. Missing data: {{ $json.flags || 'none' }}\nGive a verdict (pursue, watch or pass), 3 reasons, 3 risks, a suggested offer in dollars and 3 questions for the listing agent.",
+        "promptType": "define",
+        "hasOutputParser": true
+      },
+      "typeVersion": 1.7
+    },
+    {
+      "id": "a6363da3-95e6-4e34-a7e5-5bb52c425eec",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "position": [
+        5712,
+        -32
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "typeVersion": 1.2
+    },
+    {
+      "id": "18d53f20-a8ce-4f19-86a5-ef1c9fbfbfd0",
+      "name": "Setup Memo Format",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "position": [
+        5904,
+        -32
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n  \"verdict\": \"pursue\",\n  \"reasons\": [\n    \"...\",\n    \"...\",\n    \"...\"\n  ],\n  \"risks\": [\n    \"...\",\n    \"...\",\n    \"...\"\n  ],\n  \"suggested_offer\": 250000,\n  \"questions_for_agent\": [\n    \"...\",\n    \"...\",\n    \"...\"\n  ]\n}"
+      },
+      "typeVersion": 1.3
+    },
+    {
+      "id": "cc1dcc79-ec47-47a2-a04a-820dce80414c",
+      "name": "Include Memo in Deal",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        6064,
+        -240
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const deal = $('If Strong Deal').item.json; const m = $json.output ?? {};\nconst verdict = ['pursue', 'watch', 'pass'].includes(String(m.verdict).toLowerCase()) ? String(m.verdict).toLowerCase() : 'watch';\nconst list = a => (Array.isArray(a) ? a : []).filter(Boolean).join(' | ');\nreturn { json: { ...deal, verdict, suggested_offer: Number(m.suggested_offer) || '', memo: `Why: ${list(m.reasons)}. Risks: ${list(m.risks)}. Ask the agent: ${list(m.questions_for_agent)}` } };"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "64bc1d5e-3c28-443e-ac5b-d0f318d44e08",
+      "name": "Set No Memo Verdict",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        5936,
+        208
+      ],
+      "parameters": {
+        "mode": "manual",
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "785b26fa-f246-4403-a98f-399bc2bd9f67",
+              "name": "verdict",
+              "type": "string",
+              "value": "={{ $json.deal_score >= 50 ? 'watch' : 'pass' }}"
+            },
+            {
+              "id": "f019fb88-c36f-4ae7-b2e2-8454a0de1681",
+              "name": "suggested_offer",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "c80ed6cd-033b-4f74-89c8-b1274f1d59eb",
+              "name": "memo",
+              "type": "string",
+              "value": ""
+            }
+          ]
+        },
+        "includeOtherFields": true
+      },
+      "typeVersion": 3.4
+    },
+    {
+      "id": "5b58a949-45ac-4e49-b1c4-38dc837322c7",
+      "name": "Merge Checked Deals",
+      "type": "n8n-nodes-base.merge",
+      "position": [
+        6304,
+        0
+      ],
+      "parameters": {},
+      "typeVersion": 3
+    },
+    {
+      "id": "6b0b38f2-d560-4364-aeca-11ba6dde0ec5",
+      "name": "Update Deal Pipeline in Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "maxTries": 3,
+      "position": [
+        6592,
+        0
+      ],
+      "parameters": {
+        "columns": {
+          "value": {},
+          "schema": [],
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "zpid"
+          ]
+        },
+        "options": {},
+        "operation": "appendOrUpdate",
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Deals"
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": ""
+        }
+      },
+      "retryOnFail": true,
+      "typeVersion": 4.5,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "fd95c207-1a4f-4a55-a617-b2e0f7786f60",
+      "name": "If Pursue Deal Now",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        6832,
+        -192
+      ],
+      "parameters": {
+        "options": {
+          "looseTypeValidation": true
+        },
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "701e00a5-04d0-46bd-8f38-5bb45e9272bd",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "leftValue": "={{ $json.verdict }}",
+              "rightValue": "pursue"
+            }
+          ]
+        }
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "0548d135-16c5-4cc1-86ab-34f568ff076b",
+      "name": "Notify Slack of Hot Deal",
+      "type": "n8n-nodes-base.slack",
+      "maxTries": 3,
+      "position": [
+        7072,
+        -192
+      ],
+      "parameters": {
+        "text": "=:house: *Deal to pursue in {{ $json.area }}* ({{ $json.strategy }}): <{{ $json.url }}|{{ $json.address }}>\nAsking ${{ Number($json.price).toLocaleString('en-US') }} · value from comps {{ $json.value_from_comps ? '$' + Number($json.value_from_comps).toLocaleString('en-US') : 'n/a' }} · most to offer {{ $json.max_offer ? '$' + Number($json.max_offer).toLocaleString('en-US') : 'n/a' }}\nRent cash flow {{ $json.cash_flow === null || $json.cash_flow === '' ? 'n/a' : '$' + $json.cash_flow + '/mo' }} · {{ $json.price_cuts }} price cut(s) · score {{ $json.deal_score }}\n{{ $json.memo }}",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Set Deal Parameters').first().json.slack_channel }}"
+        },
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "retryOnFail": true,
+      "typeVersion": 2.2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "c682dbd1-ec4c-45f7-9f63-46e5f9a87bf7",
+      "name": "Create HubSpot CRM Deal",
+      "type": "n8n-nodes-base.hubspot",
+      "disabled": true,
+      "maxTries": 3,
+      "position": [
+        7312,
+        -192
+      ],
+      "parameters": {
+        "stage": "",
+        "resource": "deal",
+        "operation": "create",
+        "additionalFields": {
+          "amount": "={{ $('If Pursue Deal Now').item.json.suggested_offer || $('If Pursue Deal Now').item.json.price }}",
+          "dealName": "={{ $('If Pursue Deal Now').item.json.address }}",
+          "description": "={{ $('If Pursue Deal Now').item.json.url }}\n{{ $('If Pursue Deal Now').item.json.memo }}"
+        }
+      },
+      "retryOnFail": true,
+      "typeVersion": 2.1,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "1dffb4ed-67b4-4312-a8ed-85eb95635a06",
+      "name": "Build Morning Email Digest",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        6832,
+        208
+      ],
+      "parameters": {
+        "jsCode": "const s = $('Set Deal Parameters').first().json;\nconst rows = $input.all().map(i => i.json).sort((a, b) => (b.deal_score ?? 0) - (a.deal_score ?? 0));\nconst money = v => (v === null || v === undefined || v === '') ? 'n/a' : '$' + Math.round(Number(v)).toLocaleString('en-US');\nconst esc = t => String(t ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));\nconst pursue = rows.filter(r => r.verdict === 'pursue').length;\nconst tr = rows.map(r => `<tr><td>${r.deal_score}</td><td>${esc(r.verdict)}</td><td><a href=\"${esc(r.url)}\">${esc(r.address)}</a><br><small>${esc(r.area)}</small></td><td>${money(r.price)}</td><td>${money(r.value_from_comps)}</td><td>${money(r.max_offer)}</td><td>${money(r.cash_flow)}</td><td>${r.price_cuts}</td><td><small>${esc(r.memo || r.reasons)}</small></td></tr>`).join('');\nconst html = `<p>${rows.length} new home${rows.length === 1 ? '' : 's'} checked today, ${pursue} to pursue.</p><table border=\"1\" cellpadding=\"6\" cellspacing=\"0\" style=\"border-collapse:collapse;font-family:Arial,sans-serif;font-size:13px\"><tr><th>Score</th><th>Verdict</th><th>Home</th><th>Asking</th><th>Value from comps</th><th>Most to offer</th><th>Cash flow/mo</th><th>Price cuts</th><th>Notes</th></tr>${tr}</table><p><small>Numbers come from ZillAPI and your settings. Check every deal before you offer.</small></p>`;\nreturn [{ json: { to: s.digest_email, subject: `Deal finder: ${rows.length} checked, ${pursue} to pursue`, html } }];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "f9615b4c-2cd7-4fa0-bb99-ee2ebcee1597",
+      "name": "Send Digest Email",
+      "type": "n8n-nodes-base.gmail",
+      "maxTries": 3,
+      "position": [
+        7072,
+        208
+      ],
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        },
+        "subject": "={{ $json.subject }}",
+        "emailType": "html"
+      },
+      "retryOnFail": true,
+      "typeVersion": 2.1,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "39797656-5a5a-492d-a1c0-e33c24f88a60",
+      "name": "Summarize Error Issues",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        2256,
+        760
+      ],
+      "parameters": {
+        "jsCode": "// Turns failed ZillAPI calls into one plain line each.\nconst step = (() => { try { return $prevNode.name; } catch (e) { return 'a ZillAPI call'; } })();\nconst clean = m => { const t = String(m ?? ''); const i = t.indexOf(' - '); if (i < 0) return t;\n  try { let v = JSON.parse(t.slice(i + 3)); if (typeof v === 'string') v = JSON.parse(v); return v?.error?.message ?? t; } catch (e) { return t; } };\nconst explain = (code, msg) => code === 402 ? 'Out of ZillAPI credits. Top up or lower the settings.'\n  : code === 429 ? 'Rate limit reached even after 3 tries. Run later or slow the Batching interval.'\n  : code === 401 ? 'ZillAPI did not accept the connection. Reconnect your ZillAPI credential.'\n  : code === 404 ? 'Not found on ZillAPI (the home may be off the market).' : (msg || 'Unknown error');\nreturn $input.all().map(({ json: j }) => {\n  const e = j.error ?? {}; const code = Number(e.httpCode ?? e.status ?? j.http_code) || null;\n  return { json: { when: $now.toISO(), step: j.step ?? step, area: j.area ?? j.home?.area ?? '', zpid: String(j.home?.zpid ?? j.zpid ?? ''), http_code: code ?? '', problem: explain(code, clean(e.message ?? j.message)) } };\n});"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "c339dcd5-b8b6-476c-bccc-4f02f0cc3a59",
+      "name": "Log Errors to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "maxTries": 3,
+      "position": [
+        2496,
+        760
+      ],
+      "parameters": {
+        "columns": {
+          "value": {},
+          "schema": [],
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": []
+        },
+        "options": {},
+        "operation": "append",
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Problems"
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": ""
+        }
+      },
+      "retryOnFail": true,
+      "typeVersion": 4.5,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "242b5e95-e68b-4638-ba40-4dcfa52e2bef",
+      "name": "Notify Slack of Failures",
+      "type": "n8n-nodes-base.slack",
+      "maxTries": 3,
+      "position": [
+        2736,
+        760
+      ],
+      "parameters": {
+        "text": "=:warning: Deal finder: {{ $('Summarize Error Issues').all().length }} ZillAPI call(s) failed at *{{ $('Summarize Error Issues').first().json.step }}*. First problem: {{ String($('Summarize Error Issues').first().json.problem).replace(/\\.?$/, '.') }} The rest of the run carried on; see the Problems tab.",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Set Deal Parameters').first().json.slack_channel }}"
+        },
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "typeVersion": 2.2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "4c5ed8e1-2174-485b-8caf-3ec8b23e9ab1",
+      "name": "On Workflow Error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "position": [
+        3264,
+        760
+      ],
+      "parameters": {},
+      "typeVersion": 1
+    },
+    {
+      "id": "1e9a0b12-53fc-456d-97ce-1c71b25a6726",
+      "name": "Notify Slack of Run Failure",
+      "type": "n8n-nodes-base.slack",
+      "maxTries": 3,
+      "position": [
+        3504,
+        760
+      ],
+      "parameters": {
+        "text": "=:rotating_light: Deal finder stopped with an error at *{{ $json.execution.lastNodeExecuted }}*: {{ $json.execution.error.message }}\n{{ $json.execution.url }}",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Set Deal Parameters').first().json.slack_channel }}"
+        },
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "retryOnFail": true,
+      "typeVersion": 2.2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "content": "## Set up your sheet first\nTab **Buy boxes** with columns: area, west, south, east, north, max_price, min_beds, home_types, strategy (flip or rental), active (yes or no).\nAdd empty tabs **Deals** and **Problems**.\nGet an area's box at bboxfinder.com.",
+        "height": 300,
+        "width": 540,
+        "color": 3
+      },
+      "id": "761a809e-e337-5e9d-9240-c94c5f0f1c4b",
+      "name": "Set up your sheet",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -608,
+        760
+      ]
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "connections": {
+    "Setup Memo Format": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Write Deal Memo with AI",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Pursue Deal Now": {
+      "main": [
+        [
+          {
+            "node": "Notify Slack of Hot Deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Strong Deal": {
+      "main": [
+        [
+          {
+            "node": "Write Deal Memo with AI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set No Memo Verdict",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Deal Parameters": {
+      "main": [
+        [
+          {
+            "node": "Read Buy Boxes in Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set No Memo Verdict": {
+      "main": [
+        [
+          {
+            "node": "Merge Checked Deals",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Manual Trigger Test": {
+      "main": [
+        [
+          {
+            "node": "Set Deal Parameters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Credit Sufficiency": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Buy Boxes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify Slack of Skipped Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Errors to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Notify Slack of Failures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Slack of Hot Deal": {
+      "main": [
+        [
+          {
+            "node": "Create HubSpot CRM Deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write Deal Memo with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Deal Details": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Top Homes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Sufficient Sold Comps": {
+      "main": [
+        [
+          {
+            "node": "Calculate Deal Details",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Nearby Homes (Backup)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On Workflow Error": {
+      "main": [
+        [
+          {
+            "node": "Notify Slack of Run Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Check Failed": {
+      "main": [
+        [
+          {
+            "node": "Summarize Error Issues",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If Strong Deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Buy Boxes": {
+      "main": [
+        [
+          {
+            "node": "If Search Failed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch New Listings from ZillAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Listings into Rows": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicate Listings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Between Home Checks": {
+      "main": [
+        [
+          {
+            "node": "Fetch Price History from ZillAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Buy Boxes in Sheets": {
+      "main": [
+        [
+          {
+            "node": "Check ZillAPI Credit Balance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize Error Issues": {
+      "main": [
+        [
+          {
+            "node": "Log Errors to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Search Failed": {
+      "main": [
+        [
+          {
+            "node": "Summarize Error Issues",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Split Listings into Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Weekday at 7am": {
+      "main": [
+        [
+          {
+            "node": "Set Deal Parameters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Deal Memo with AI": {
+      "main": [
+        [
+          {
+            "node": "Include Memo in Deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Nearby Sold Homes Data": {
+      "main": [
+        [
+          {
+            "node": "Calculate Deal Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Failed Checks": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Top Homes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Top Listings per Area": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Top Homes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Failed Searches": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Buy Boxes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Credit Budget": {
+      "main": [
+        [
+          {
+            "node": "Check Credit Sufficiency",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicate Listings": {
+      "main": [
+        [
+          {
+            "node": "Score Listings Quickly",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Price History from ZillAPI": {
+      "main": [
+        [
+          {
+            "node": "Attach Price History to Home",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Failed Checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Morning Email Digest": {
+      "main": [
+        [
+          {
+            "node": "Send Digest Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Include Memo in Deal": {
+      "main": [
+        [
+          {
+            "node": "Merge Checked Deals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Deal Pipeline in Sheets": {
+      "main": [
+        [
+          {
+            "node": "If Pursue Deal Now",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Build Morning Email Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Top Homes": {
+      "main": [
+        [
+          {
+            "node": "If Check Failed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait Between Home Checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Checked Deals": {
+      "main": [
+        [
+          {
+            "node": "Update Deal Pipeline in Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Price History to Home": {
+      "main": [
+        [
+          {
+            "node": "Fetch Sold Comps from ZillAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch New Listings from ZillAPI": {
+      "main": [
+        [
+          {
+            "node": "Set Listings with Area",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Failed Searches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Sold Comps from ZillAPI": {
+      "main": [
+        [
+          {
+            "node": "Attach Sold Comps to Home",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Failed Checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Sold Comps to Home": {
+      "main": [
+        [
+          {
+            "node": "If Sufficient Sold Comps",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check ZillAPI Credit Balance": {
+      "main": [
+        [
+          {
+            "node": "Calculate Credit Budget",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Summarize Error Issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Listings with Area": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Buy Boxes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Listings Quickly": {
+      "main": [
+        [
+          {
+            "node": "Filter Top Listings per Area",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Nearby Homes (Backup)": {
+      "main": [
+        [
+          {
+            "node": "Add Nearby Sold Homes Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Failed Checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
