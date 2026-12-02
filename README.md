@@ -54,3 +54,7 @@ Tested with n8n 2.49.8, ZillAPI REST API v1, Basic LLM Chain 1.7, Structured Out
 - n8n: https://n8n.io
 
 "Zillow" and "Zestimate" are registered trademarks of Zillow Group, Inc. ZillAPI is an independent service and is not affiliated with, endorsed by, or sponsored by Zillow Group, Inc.
+
+## License
+
+MIT-0. Free to use, copy and modify, no attribution needed. See [LICENSE](LICENSE).
